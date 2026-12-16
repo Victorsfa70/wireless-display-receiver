@@ -32,7 +32,7 @@ New-Item -ItemType Directory -Path "$B\classes", "$B\dex" | Out-Null
 Write-Host "1/5 aapt2 compile + link"
 & "$BT\aapt2.exe" compile --dir "$Root\res" -o "$B\res.zip"
 if ($LASTEXITCODE -ne 0) { Fail "aapt2 compile failed" }
-& "$BT\aapt2.exe" link -o "$B\base.apk" -I $Jar --manifest "$Root\AndroidManifest.xml" --java "$B\gen" --min-sdk-version $MinSdk --target-sdk-version 34 "$B\res.zip"
+& "$BT\aapt2.exe" link -o "$B\base.apk" -I $Jar --manifest "$Root\AndroidManifest.xml" --java "$B\gen" --custom-package lt.tvcast.displayreceiver --min-sdk-version $MinSdk --target-sdk-version 34 "$B\res.zip"
 if ($LASTEXITCODE -ne 0) { Fail "aapt2 link failed" }
 
 Write-Host "2/5 javac"
