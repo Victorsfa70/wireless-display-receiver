@@ -1,0 +1,44 @@
+name: Build Wireless Display Receiver APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        shell: pwsh
+        run: |
+          & "$env:ANDROID_HOME\cmdline-tools\latest\bin\sdkmanager.bat" "platforms;android-34" "build-tools;34.0.0"
+          if ($LASTEXITCODE -ne 0) { throw "Android SDK package installation failed" }
+
+      - name: Build APK
+        shell: pwsh
+        run: |
+          ./build.ps1 -Sdk "$env:ANDROID_HOME"
+          if ($LASTEXITCODE -ne 0) { throw "APK build failed" }
+          if (!(Test-Path "build/displayreceiver.apk")) { throw "APK was not produced" }
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: wireless-display-receiver-apk
+          path: build/displayreceiver.apk
+          if-no-files-found: error
+          retention-days: 7
