@@ -21,11 +21,15 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: Install Android SDK packages
         shell: pwsh
         run: |
-          & "$env:ANDROID_HOME\cmdline-tools\latest\bin\sdkmanager.bat" "platforms;android-34" "build-tools;34.0.0"
+          $sdkmanager = Get-ChildItem "$env:ANDROID_HOME\cmdline-tools" -Filter sdkmanager.bat -Recurse | Select-Object -First 1 -ExpandProperty FullName
+          if (!$sdkmanager) { throw "sdkmanager.bat not found" }
+          & $sdkmanager "platforms;android-34" "build-tools;34.0.0"
           if ($LASTEXITCODE -ne 0) { throw "Android SDK package installation failed" }
 
       - name: Build APK
