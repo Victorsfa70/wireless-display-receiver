@@ -22,6 +22,23 @@ public class DiagnosticActivity extends Activity {
  private Button groupButton, stopButton;
  private final Handler handler = new Handler();
  private boolean groupCreated;
+ private int groupPollCount;
+ private final Runnable groupPoll = new Runnable() {
+  @Override public void run() {
+   if(!groupCreated || channel==null)return;
+   groupPollCount++;
+   manager.requestGroupInfo(channel,g->{
+    if(g==null)log("Verificação "+groupPollCount+"/10: requestGroupInfo ainda sem grupo.");
+    else{log("Verificação "+groupPollCount+"/10: grupo="+g.getNetworkName()+" | dona="+g.isGroupOwner()+" | clientes="+g.getClientList().size());}
+   });
+   manager.requestConnectionInfo(channel,info->{
+    if(info==null)log("Verificação "+groupPollCount+"/10: connectionInfo sem resposta.");
+    else log("Verificação "+groupPollCount+"/10: groupFormed="+info.groupFormed+" | isGroupOwner="+info.isGroupOwner+(info.groupOwnerAddress!=null?" | IP="+info.groupOwnerAddress.getHostAddress():""));
+   });
+   if(groupPollCount<10)handler.postDelayed(this,2000);
+   else log("Fim das verificações: aguardamos 20 segundos após createGroup.");
+  }
+ };
  @Override public void onCreate(Bundle state) {
   super.onCreate(state);
   LinearLayout root=new LinearLayout(this); root.setOrientation(1); root.setPadding(28,20,28,20); root.setGravity(Gravity.CENTER_HORIZONTAL); root.setBackgroundColor(0xFF101522);
@@ -58,9 +75,7 @@ public class DiagnosticActivity extends Activity {
  private void createGroup(){
   if(!permission())return;init();if(channel==null)return;log("\n--- CRIAÇÃO DE GRUPO (manual) ---");manager.stopPeerDiscovery(channel,null);
   manager.createGroup(channel,new WifiP2pManager.ActionListener(){
-   public void onSuccess(){groupCreated=true;log("createGroup: SUCESSO. A TV conseguiu solicitar um grupo P2P.");stopButton.setEnabled(true);handler.postDelayed(()->{if(groupCreated){log("Tempo esgotado (60 s). Encerrando grupo.");stopTest();}},60000);
-    manager.requestGroupInfo(channel,g->{if(g==null)log("requestGroupInfo: sem dados ainda.");else{log("Grupo: "+g.getNetworkName());log("TV é dona: "+g.isGroupOwner());log("Clientes: "+g.getClientList().size());}});
-    manager.requestConnectionInfo(channel,info->{if(info==null){log("requestConnectionInfo: sem resposta.");return;}log("Grupo formado: "+info.groupFormed);log("TV é dona: "+info.isGroupOwner);if(info.groupOwnerAddress!=null)log("Endereço do dono: "+info.groupOwnerAddress.getHostAddress());});
+   public void onSuccess(){groupCreated=true;groupPollCount=0;log("createGroup: SUCESSO. Pedido aceito pelo serviço Wi-Fi Direct.");log("Aguardando formação do grupo e verificando por até 20 segundos...");stopButton.setEnabled(true);handler.postDelayed(groupPoll,1000);handler.postDelayed(()->{if(groupCreated){log("Tempo esgotado (60 s). Encerrando grupo.");stopTest();}},60000);
    }
    public void onFailure(int reason){log("createGroup: FALHOU. Código="+reason+" ("+reasonName(reason)+")");}
   });
